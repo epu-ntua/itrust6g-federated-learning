@@ -16,14 +16,16 @@ Output:
 More info:
 
 - Preprocessing phase
-  - Run preprocessing_v1.py to get outputs 1, 2, and 3
+  - Run **preprocessing.py** to get outputs 1, 2, and 3
+  - How to run: uncomment the `if __name__ == '__main__':` block at the end of the file, replace the `...` placeholders with your paths, and run `python preprocessing.py`
   - SQL queries are extracted from raw log files via regex parsing; IP addresses (internal and external) are resolved by matching each SQL line to its nearest HTTP access log entry within the same timestamp
   - Data is split into train/test per class (configurable ratio, default 80/20), then training data is divided equally across N clients
   - Tokenization is handled at training time by the MobileBERT tokenizer
   - Relevant files: preprocessing.py
 
 - Federated training & testing phase
-  - Run run_federated_exp.py to get outputs 4 and 5
+  - Run **run_federated_exp.py** to get outputs 4 and 5
+  - How to run: replace the `...` placeholders in the CONFIG block at the top of the file with your paths, and run `python run_federated_exp.py`
   - Model: MobileBERT (cssupport/mobilebert-sql-injection-detect), with the last encoder layer and the classifier head unfrozen for fine-tuning
   - Aggregation strategy: FedAvg (configurable in flower_server.py)
   - Optional differential privacy: ServerSideFixedClipping or ClientSideFixedClipping
@@ -43,5 +45,6 @@ More info:
 - The log file is parsed to extract login-related SQL queries (peewee login lines); background queries are ignored
 - Internal and external IP addresses are resolved for each query by matching it to the nearest HTTP response line within a configurable time window
 - The model receives only the extracted username field as input for classification
-- How to run: inside inference_from_logs.py configure the run by editing the CONFIG block inside if __name__ == '__main__' and then run python inference_from_logs.py
+- How to run: in **mlclient_inference_from_logs.py**, uncomment the `if __name__ == '__main__':` block at the end of the file, replace the `...` placeholders with your paths, and run `python mlclient_inference_from_logs.py`
+- The base MobileBERT model and its tokenizer are downloaded from Hugging Face the first time the script runs (internet access needed once, or a pre-filled Hugging Face cache)
 - Relevant files: mlclient_inference_from_logs.py

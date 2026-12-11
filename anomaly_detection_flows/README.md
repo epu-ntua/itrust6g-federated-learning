@@ -10,13 +10,16 @@ Output:
 
 More info:
 - Preprocessing phase
-  - Run **preprocess.py** to get outputs 1 and 2
+  - Run **preprocessing.py** to get outputs 1 and 2
+  - How to run: uncomment the `if __name__ == '__main__':` block at the end of the file, replace the `...` placeholders with your paths, and run `python preprocessing.py`
   - Identifier and timestamp columns are dropped; all transformers are fit on benign training data only
   - feature_schema.json stores the final feature list and input_dim; auto-read by run_federated_exp.py
   - Relevant files: preprocessing.py
   
 - Federated training & evaluation phase
   - Run **run_federated_exp.py** to get output 3
+  - How to run: replace the `...` placeholders in the CONFIG block at the top of the file with your paths, uncomment the
+    `if __name__ == '__main__':` block at the end of the file, and run `python run_federated_exp.py`
   - Aggregation strategies supported: FedAvg, FedAvgM, FedProx, FedAdaGrad, FedYogi, FedAdam
   - Optional differential privacy: DifferentialPrivacyServerSideFixedClipping
   - Relevant files: dataloaders.py, loss.py, model_vae.py, training.py, testing.py,
@@ -35,14 +38,15 @@ Output: Pandas dataframe with original raw features plus Threshold | Reconstruct
 
 More info:
 - Step 1 - Compute threshold
-  - Run **threshold.py** to compute the anomaly decision threshold from the per-client
+  - Run **thresholds.py** to compute the anomaly decision threshold from the per-client
     validation loss histories produced during FL training
+  - How to run: uncomment the `if __name__ == '__main__':` block at the end of the file, replace the `...` placeholders with your paths, choose the method, and run `python thresholds.py`
   - Methods available: percentile_federated_threshold and last_val_federated_threshold
   - Output: a threshold .pkl file saved to the run directory
   - Relevant files: thresholds.py
   
 - Step 2 — Run inference
-  - Inside **inference_from_raw_csv.py** configure the run by editing the CONFIG block
-    inside if __name__ == '__main__' and then run 'python inference_from_raw_csv.py'
+  - How to run: in **mlclient_inference_from_raw_csv.py**, uncomment the `if __name__ == '__main__':` block at the end of the file, replace the `...` placeholders with your paths, and run
+    `python mlclient_inference_from_raw_csv.py`
   - Rows with reconstruction loss above the threshold are classified as non-benign (label=1)
-  - Relevant files: inference_from_raw_csv.py
+  - Relevant files: mlclient_inference_from_raw_csv.py

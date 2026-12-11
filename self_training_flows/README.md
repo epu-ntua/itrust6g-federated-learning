@@ -20,10 +20,11 @@ All outputs are written to RUN_DIRECTORY/finetuned_improved/ or RUN_DIRECTORY/fi
 
 
 More info:
-- How to run: inside run_self_training_FedTriNet.py configure the run by editing the CONFIG block at the bottom of the file,
-then run 'python run_self_training_FedTriNet.py'
-- Relevant files: run_self_training_FedTriNet.py, self_training_utils/{model_utils.py, data_utils.py, fl_utils.py},
-make_unlabelled_batches.py (simulated unlabelled data, see below)
+- How to run: inside run_self_training_FedTriNet.py configure the run by editing the CONFIG block at the bottom of the file
+(replace the `...` placeholders with your paths), then run `python run_self_training_FedTriNet.py`
+- Relevant files: run_self_training_FedTriNet.py, self_training_utils/{model_utils.py, data_utils.py, fl_utils.py}
+- The code of ../classification_flows (preprocessing transforms, DNN, Flower server, training/testing helpers) is used
+directly, so keep the two folders side by side
 - The number of input features and the classes are read automatically from PREPROC_ROOT (training CSVs, class_mapping.txt),
 so ignored / merged classes of stage 1 (classes_to_ignore, merge_dos) need no setting here. A model that does not match
 PREPROC_ROOT stops the run with an error

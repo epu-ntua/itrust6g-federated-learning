@@ -20,8 +20,8 @@ chosen scaler option) plus run summaries (class_mapping.txt, class_info.txt, sca
 More info:
 
 - Preprocessing phase
-  - Run the **preprocessing_use_case.py** to get outputs 1, 2, and 3
-  - How to run: inside preprocessing_use_case.py configure the run by editing the block inside if name == 'main' (paths, class CSVs, features_to_drop, num_clients, scaler_type, drop_duplicates, classes_to_ignore, merge_dos) and then run the file
+  - Run **preprocessing/preprocessing_use_case.py** to get outputs 1, 2, and 3
+  - How to run: in preprocessing/preprocessing_use_case.py, uncomment the `if __name__ == '__main__':` block at the end of the file, replace the `...` placeholders with your paths, set the options (class CSVs, features_to_drop, num_clients, scaler_type, drop_duplicates, classes_to_ignore, merge_dos), and run `python preprocessing_use_case.py` from inside the preprocessing folder
   - *Class selection* — applied before preprocessing starts:
     - classes_to_ignore : list of class names (as written in class_paths_with_names) to leave out entirely, e.g. ['netscan']; [] keeps all classes. An unknown name stops the run with an error
     - merge_dos         : True merges all remaining DoS classes (dos-rudy, dos-slowloris, dos-slowread) into a single class 'dos'; False (default) keeps them separate. If a DoS class is ignored, the merge applies to the remaining DoS classes
@@ -47,10 +47,11 @@ More info:
     - Each scaler .pkl stores {'object', 'features', 'scaler_type', 'log_transform'}; for 'log_global' the saved MinMaxScaler expects log-transformed input (log_transform = True), so the signed log1p must be applied first
     - The chosen option is recorded in scaler_info.txt
     - The separate global_scaler.pkl (previously saved alongside the per-class scalers for inference) is no longer produced. Inference (section 2) supports all scaler options; self-training (../self_training_flows) supports the global options only
-  - Relevant files: preprocessing_use_case.py, utils.py
+  - Relevant files: preprocessing/preprocessing_use_case.py, preprocessing/utils.py
 
 - Federated training & testing phase
-  - Run the **run_federated_exp.py** to get outputs 4 and 5
+  - Run **run_federated_exp.py** to get outputs 4 and 5
+  - How to run: replace the `...` placeholders in the CONFIG block at the top of the file with your paths, and run `python run_federated_exp.py`
   - INPUT_SIZE and NUM_CLASSES are read automatically from CLIENT_DATA_DIRECTORY (feature columns of the first client CSV, classes in class_mapping.txt), so they always match the preprocessing options used
   - Model architectures supported: DNN and LSTM
   - Aggregation strategies supported: FedAvg, FedAvgM, FedProx, FedAdaGrad, FedYogi, FedAdam
@@ -71,10 +72,27 @@ Output: Pandas dataframe with original raw features plus three prediction column
 
 More info:
 
-- How to run: inside mlclient_inference_from_raw_csv.py configure the run by editing the CONFIG block inside if name == 'main' and then run the file (this single script handles all scaler options)
+- How to run: in mlclient_inference_from_raw_csv.py, uncomment the `if __name__ == '__main__':` block at the end of the file, replace the `...` placeholders with your paths, and run `python mlclient_inference_from_raw_csv.py` (this single script handles all scaler options)
 - Relevant files: mlclient_inference_from_raw_csv.py, inference_utils.py, model_dnn.py, model_lstm.py
-- num_classes in the CONFIG block must match the preprocessing folder (number of classes in class_mapping.txt); ignored and merged classes need no other setting
-- Dropped columns: identifier columns, StartTime, and features included in the "features_to_drop" variable (list)
+- **Standalone use**: the ML client runs independently of the development files. To deploy it, copy:
+  - code (in one folder): mlclient_inference_from_raw_csv.py, inference_utils.py, model_dnn.py, model_lstm.py
+    (the two model files hold the network architectures; the .pth file stores only the weights)
+  - the trained weights: fl_model_weights.pth
+  - from the preprocessing folder of that training run (preproc_root): global_num_imputer.pkl, global_cat_imputer.pkl,
+    global_onehot_encoder.pkl, the scaler file(s) (scaler_global.pkl / scaler_log_global.pkl / scaler_quantile.pkl, or
+    preprocessing_<class>/scaler.pkl for every class), scaler_info.txt and class_mapping.txt — the training/test CSVs are not needed
+  - Python packages: numpy, pandas, scikit-learn, torch. Use the same scikit-learn version as in training, since the .pkl
+    files are scikit-learn objects
+  - If model_dnn.py or model_lstm.py is changed later, ship the new version with the newly trained model
+- Only paths are configured (input_path, model_path, preproc_root, output_dir); everything else is read from the training outputs:
+  - classes and number of classes: class_mapping.txt in preproc_root (ignored / merged classes need no setting)
+  - model features and transforms: the preprocessing artifacts in preproc_root — the model's input columns are defined by the
+    saved imputers and encoder, so identifier columns, StartTime, features_to_drop and any other extra column of the raw CSV
+    are ignored automatically
+  - model type (dnn / lstm): detected from the layer names stored in the weights (.pth)
+  - LSTM window length: seq_len = 10, as in training
+- A model that does not match preproc_root (number of features or classes) stops the run with an error
+- Preprocessing of the raw CSV uses raw_to_model_features() in inference_utils.py — the same code as self-training
 - The **scaler** option used in training is detected automatically from preproc_root:
   - scaler_info.txt (written by preprocessing_use_case.py), otherwise
   - the scaler file present (scaler_global.pkl / scaler_log_global.pkl / scaler_quantile.pkl), otherwise
@@ -86,6 +104,13 @@ More info:
 
 
 - Remark 1:
-  The DNN model produces one prediction per input row, so a file of N flows yields N predictions. The LSTM model operates on sliding windows of length seq_len (default: 10; set seq_len in the CONFIG block), so it yields N − seq_len + 1 predictions. The first seq_len − 1 rows cannot form a complete window and are left unclassified. LSTM inference is supported for all scaler options.
+  The DNN model produces one prediction per input row, so a file of N flows yields N predictions. The LSTM model operates on sliding windows of length seq_len (10, as in training), so it yields N − seq_len + 1 predictions. The first seq_len − 1 rows cannot form a complete window and are left unclassified. LSTM inference is supported for all scaler options.
 - Remark 2:
   During training, the LSTM model learned class-specific temporal patterns; each sliding window was drawn exclusively from flows of the same traffic class. For mixed-class files, where consecutive rows may belong to different traffic classes, only the DNN should be used, since it classifies each flow independently without relying on sequential context. LSTM inference is meaningful on single-class input files.
+
+
+***3. SELF-TRAINING***
+
+
+Self-training is a separate sub-component, ../self_training_flows (see its README.md). It uses the data,
+preprocessing artifacts and DNN model produced in stage 1 (Development / Training) of this sub-component.
